@@ -39,14 +39,17 @@ func _ready():
 	if ProjectSettings.get_setting("application/config/auto_maximize") and Rhythia.auto_maximize: OS.window_maximized = true
 	yield(get_tree().create_timer(0.5),"timeout")
 
+	if OS.get_name() == "HTML5":
+		Rhythia.is_init = false
+		Rhythia.do_init()
+		stage("",true)
+		return
+
 	if not Rhythia.is_init:
 		stage("",true)
 		return
 	elif Rhythia.first_init_done:
-		if OS.get_name() == "HTML5":
-			Rhythia.do_init()
-		else:
-			thread.start(Rhythia,"do_init")
+		thread.start(Rhythia,"do_init")
 
 	Rhythia.is_init = false
 
