@@ -7,49 +7,46 @@ var leaving:bool = false
 func stage(text:String,done:bool=false):
 	$Label2.text = text
 	if done:
-#		black_fade_target = true
 		$Label2.text = "Loading menu"
 		if Rhythia.enable_oldmenu:
 			Rhythia.menu_target = "res://scenes/menu/oldmenu2.tscn"
-			target = Rhythia.menu_target # re-initializing so it updates everywhere else -fog
+			target = Rhythia.menu_target
+		if OS.get_name() == "HTML5":
+			result = load(target)
+			leaving = true
+			black_fade_target = true
+			if !(result is Object):
+				Rhythia.errorstr = "load returned non-object (probably null)"
+				get_tree().change_scene("res://scenes/errors/menuload.tscn")
+			return
 		var res = RQueue.queue_resource(target)
 		if res != OK:
 			Rhythia.errorstr = "queue_resource returned %s" % res
 			get_tree().change_scene("res://scenes/errors/menuload.tscn")
-#		leaving = true
 
 var black_fade_target:bool = false
 var black_fade:float = 0
 
 func _ready():
-#	init vr (disabled currently)
-#	var VR = ARVRServer.find_interface("OpenVR")
-#	if VR and VR.initialize():
-#		target = "res://vrmenudemo.tscn"
-
-#	VisualServer.set_debug_generate_wireframes(true)
-#	get_viewport().debug_draw = get_viewport().DEBUG_DRAW_OVERDRAW
 	get_tree().paused = false
 	$BlackFade.visible = true
 	black_fade = 1
 	$BlackFade.color = Color(0,0,0,black_fade)
 	Rhythia.connect("init_stage_reached",self,"stage")
 	var s = Globals.error_sound
-#	var st = Rhythia.get_stream_with_default("user://loadingmusic",s)
-#	if st != s:
-#		$Music.stream = st
-#		$Music.play()
 	OS.request_permissions()
 	yield(get_tree().create_timer(0.5),"timeout")
 	if ProjectSettings.get_setting("application/config/auto_maximize") and Rhythia.auto_maximize: OS.window_maximized = true
 	yield(get_tree().create_timer(0.5),"timeout")
-#	$AudioStreamPlayer.play()
 
 	if not Rhythia.is_init:
 		stage("",true)
 		return
 	elif Rhythia.first_init_done:
-		thread.start(Rhythia,"do_init")
+		if OS.get_name() == "HTML5":
+			Rhythia.do_init()
+		else:
+			thread.start(Rhythia,"do_init")
 
 	Rhythia.is_init = false
 
@@ -74,7 +71,6 @@ func _exit_tree():
 var result
 
 func _process(delta):
-#	$AudioStreamPlayer.volume_db = -3 - (40*black_fade)
 	$Music.volume_db = -8 - (40*black_fade)
 	if black_fade_target && black_fade != 1:
 		black_fade = min(black_fade + (delta/0.3),1)
