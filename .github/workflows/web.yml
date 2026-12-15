@@ -27,7 +27,7 @@ jobs:
 
       - name: Import project resources
         run: |
-          timeout 120s godot -v --no-window --editor --quit || true
+          xvfb-run -a timeout 120s godot -v --editor --quit || true
 
       - name: Export HTML5
         run: |
