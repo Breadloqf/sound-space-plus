@@ -17,12 +17,14 @@ jobs:
       image: barichello/godot-ci:3.6.2
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup export templates
         run: |
           mkdir -p ~/.local/share/godot/templates
-          cp -r /root/.local/share/godot/templates/3.6.2.stable ~/.local/share/godot/templates/
+          cp -rn /root/.local/share/godot/templates/* ~/.local/share/godot/templates/ 2>/dev/null || true
+          cp -rn /root/.local/share/godot/export_templates/* ~/.local/share/godot/templates/ 2>/dev/null || true
+          ls -la ~/.local/share/godot/templates/
 
       - name: Export HTML5
         run: |
@@ -32,17 +34,17 @@ jobs:
       - name: Add SharedArrayBuffer header helper for GitHub Pages
         run: |
           cd build/web
-          wget -q https://unpkg.com -O coi-serviceworker.js
+          wget -q "https://unpkg.com" -O coi-serviceworker.js
           sed -i 's|<head>|<head><script src="coi-serviceworker.js"></script>|' index.html
 
       - name: Upload artifact for itch.io or manual download
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ssp-html5-build
           path: build/web/
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: build/web/
 
