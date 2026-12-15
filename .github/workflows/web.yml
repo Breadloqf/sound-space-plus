@@ -1,0 +1,58 @@
+name: Build HTML5
+
+on:
+  push:
+    branches: [ nightly, main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:3.6.2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup export templates
+        run: |
+          mkdir -p ~/.local/share/godot/templates
+          cp -r /root/.local/share/godot/templates/3.6.2.stable ~/.local/share/godot/templates/
+
+      - name: Export HTML5
+        run: |
+          mkdir -p build/web
+          godot -v --no-window --export "HTML5" build/web/index.html
+
+      - name: Add SharedArrayBuffer header helper for GitHub Pages
+        run: |
+          cd build/web
+          wget -q https://unpkg.com -O coi-serviceworker.js
+          sed -i 's|<head>|<head><script src="coi-serviceworker.js"></script>|' index.html
+
+      - name: Upload artifact for itch.io or manual download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssp-html5-build
+          path: build/web/
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
