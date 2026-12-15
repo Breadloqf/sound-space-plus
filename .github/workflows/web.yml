@@ -34,22 +34,23 @@ jobs:
           mkdir -p build/web
           godot -v --no-window --export "HTML5" build/web/index.html
 
-      - name: Add SharedArrayBuffer header helper for GitHub Pages
+      - name: Add SharedArrayBuffer service worker
         run: |
-          python3 -c '
-          import urllib.request
-          url = "https://unpkg.com"
-          js = urllib.request.urlopen(url).read().decode("utf-8")
-          assert not js.lstrip().startswith("<"), "Downloaded HTML instead of JS"
-          with open("build/web/coi-serviceworker.js", "w", encoding="utf-8") as f:
-              f.write(js)
-          with open("build/web/index.html", "r", encoding="utf-8") as f:
-              html = f.read()
-          assert "<head>" in html, "Missing <head> tag in index.html"
-          html = html.replace("<head>", "<head><script src=\"coi-serviceworker.js\"></script>", 1)
-          with open("build/web/index.html", "w", encoding="utf-8") as f:
-              f.write(html)
-          '
+          cat << 'EOF' > build/web/coi-sw.js
+          self.addEventListener("install", () => self.skipWaiting());
+          self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+          self.addEventListener("fetch", e => {
+            if (e.request.cache === "only-if-cached" && e.request.mode !== "same-origin") return;
+            e.respondWith(fetch(e.request).then(r => {
+              if (r.status === 0) return r;
+              const h = new Headers(r.headers);
+              h.set("Cross-Origin-Embedder-Policy", "require-corp");
+              h.set("Cross-Origin-Opener-Policy", "same-origin");
+              return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+            }));
+          });
+          EOF
+          sed -i 's|<head>|<head><script>if("serviceWorker"in navigator\&\&!window.crossOriginIsolated){navigator.serviceWorker.register("coi-sw.js").then(r=>{if(r.active)location.reload();else r.addEventListener("updatefound",()=>r.installing.addEventListener("statechange",e=>{if(e.target.state==="activated")location.reload()}))})}</script>|' build/web/index.html
 
       - name: Upload artifact for itch.io or manual download
         uses: actions/upload-artifact@v7
