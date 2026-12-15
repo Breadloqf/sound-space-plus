@@ -24,7 +24,10 @@ jobs:
           mkdir -p ~/.local/share/godot/templates
           cp -rn /root/.local/share/godot/templates/* ~/.local/share/godot/templates/ 2>/dev/null || true
           cp -rn /root/.local/share/godot/export_templates/* ~/.local/share/godot/templates/ 2>/dev/null || true
-          ls -la ~/.local/share/godot/templates/
+
+      - name: Import project resources
+        run: |
+          timeout 120s godot -v --no-window --editor --quit || true
 
       - name: Export HTML5
         run: |
@@ -34,7 +37,7 @@ jobs:
       - name: Add SharedArrayBuffer header helper for GitHub Pages
         run: |
           cd build/web
-          wget -q "https://unpkg.com" -O coi-serviceworker.js
+          curl -fsSL "https://unpkg.com" -o coi-serviceworker.js
           sed -i 's|<head>|<head><script src="coi-serviceworker.js"></script>|' index.html
 
       - name: Upload artifact for itch.io or manual download
