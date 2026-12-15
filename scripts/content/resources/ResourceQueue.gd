@@ -12,23 +12,35 @@ var queue = []
 var pending = {}
 
 func _lock(_caller):
+	if OS.get_name() == "HTML5": return
 	mutex.lock()
 
 
 func _unlock(_caller):
+	if OS.get_name() == "HTML5": return
 	mutex.unlock()
 
 
 func _post(_caller):
+	if OS.get_name() == "HTML5": return
 	semaphore.post()
 
 
 func _wait(_caller):
+	if OS.get_name() == "HTML5": return
 	semaphore.wait()
 
 
 func queue_resource(path, p_in_front = false):
 	if Input.is_key_pressed(KEY_CONTROL) and Input.is_key_pressed(KEY_P): return ERR_SKIP
+	if OS.get_name() == "HTML5":
+		if path in pending:
+			return OK
+		var res = ResourceLoader.load(path)
+		if !res:
+			return FAILED
+		pending[path] = res
+		return OK
 	_lock("queue_resource")
 	if path in pending:
 		_unlock("queue_resource")
@@ -154,6 +166,7 @@ func thread_func(_u):
 
 
 func start():
+	if OS.get_name() == "HTML5": return
 	mutex = Mutex.new()
 	semaphore = Semaphore.new()
 	thread = Thread.new()
@@ -161,6 +174,7 @@ func start():
 
 # Triggered by calling "get_tree().quit()".
 func _exit_tree():
+	if OS.get_name() == "HTML5": return
 	mutex.lock()
 	exit_thread = true # Protect with Mutex.
 	mutex.unlock()
